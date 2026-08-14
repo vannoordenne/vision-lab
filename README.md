@@ -64,8 +64,9 @@ Kort samengevat:
 
 ## Licentie
 
-Copyright © 2026 Marise van Noordenne.  
-All rights reserved.
+De code valt onder MIT. Het lesmateriaal — scenario's, opdrachten en de
+uitleg op niveau 1–3 — onder CC BY-SA 4.0. Zie [LICENSE](LICENSE) en
+[LICENSE-CONTENT.md](LICENSE-CONTENT.md).
 
 ## Gebruik van afbeeldingen
 
