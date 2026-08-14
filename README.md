@@ -69,3 +69,5 @@ level 1–3 explanations — are CC BY-SA 4.0. See [LICENSE](LICENSE) and
 ## Use of images
 
 Users must check that they have the rights and consent they need for any images or camera footage they upload, record, or use in a workshop.
+
+Vibe coded, deliberately and with a lot of arguing. The design decisions are mine, most of the typing wasn't.
