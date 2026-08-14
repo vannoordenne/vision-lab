@@ -159,6 +159,11 @@
   button.primary { background: var(--red); color: #fff; border-color: var(--red); }
   button.primary:hover { background: #d42f3c; border-color: #d42f3c; }
   button.icon { padding: 8px 11px; font-size: .82rem; }
+  button.icon-text {
+    font-size: .64rem; letter-spacing: .1em; padding: 9px 10px;
+    min-width: 38px; color: var(--muted);
+  }
+  button.icon-text:hover { color: var(--ink); }
 
   .layout {
     display: grid;
