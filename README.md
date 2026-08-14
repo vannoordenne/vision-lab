@@ -1,74 +1,71 @@
 # vision.lab
 
-vision.lab is een zelfstandig educatief project voor het lokaal trainen en testen van een eenvoudige beeldclassifier in de browser.
+vision.lab is an independent educational project for training and testing a simple image classifier in the browser, locally.
 
-De tool is geïnspireerd op beeldclassificatietools zoals Google Teachable Machine, maar werkt technisch anders: vision.lab gebruikt MobileNetV2 als voorgetrainde feature extractor en classificeert nieuwe beelden met gewogen k-nearest neighbors (KNN) op basis van opgeslagen voorbeelden.
+It is inspired by tools such as Google Teachable Machine, but the mechanism is different: MobileNetV2 extracts features, and new images are classified with weighted k-nearest neighbors (KNN) against the examples you stored.
 
 vision.lab is an independent educational project. It is not affiliated with, endorsed by, or sponsored by Google.
 
-## Wat doet vision.lab?
+## What it does
 
-- verwerkt camerabeelden en uploads lokaal in de browser;
-- zet beelden om in embeddings met MobileNetV2;
-- slaat embeddings, labels en kleine miniaturen lokaal op;
-- voorspelt klassen met gewogen KNN;
-- ondersteunt import, export, demo-set, presenter-modus en een lokale QR-code voor het delen van instellingen.
+- processes camera frames and uploads locally in the browser
+- turns images into embeddings with MobileNetV2
+- stores embeddings, labels and small thumbnails locally
+- predicts classes with weighted KNN
+- supports import, export, a demo set, presenter mode, and a local QR code for sharing settings
 
-## Starten
+## Running it
 
-vision.lab is een statische webapp. Je kunt het project openen via:
+vision.lab is a static web app. Open it through:
 
-- een lokale webserver, bijvoorbeeld `python3 -m http.server 8000`;
-- statische hosting zoals GitHub Pages, Netlify of een schoolwebserver.
+- a local web server, for example `python3 -m http.server`
+- static hosting such as GitHub Pages, Netlify, or a school server
 
-Open daarna `index.html` via die server.
+Then open `index.html` via that server.
 
-Voor cameratoegang is meestal HTTPS of `localhost` nodig.
+Camera access usually needs HTTPS or `localhost`.
 
-## Externe dependencies
+## External dependencies
 
-Bij het laden van de pagina worden onder meer deze bestanden opgehaald:
+These files are fetched when the page loads:
 
-
-| Dependency                       | Versie                | Licentie                        |
+| Dependency                       | Version               | Licence                         |
 | -------------------------------- | --------------------- | ------------------------------- |
 | TensorFlow.js                    | 4.17.0                | Apache 2.0                      |
 | TensorFlow.js Models / MobileNet | 2.1.1                 | Apache 2.0                      |
-| qrcode                           | 1.5.4                 | lokaal (`vendor/qrcode.min.js`) |
-| MobileNetV2-modelbestanden       | via MobileNet-library | Apache 2.0                      |
+| qrcode                           | 1.5.4                 | bundled (`vendor/qrcode.min.js`) |
+| MobileNetV2 model files          | via the MobileNet library | Apache 2.0                  |
 
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
 
-Zie `THIRD_PARTY_NOTICES.md` voor meer details.
+## Storage and deletion
 
-## Opslag en verwijderen
+Training data is stored locally in `localStorage`, including:
 
-Trainingsgegevens worden lokaal opgeslagen in `localStorage`, waaronder:
+- embeddings
+- labels
+- small JPEG thumbnails
+- model metadata
 
-- embeddings;
-- labels;
-- kleine JPEG-miniaturen;
-- modelmetadata.
-
-Gebruikers kunnen deze gegevens verwijderen via **Vernietig alles** in het privacyvenster of door de browseropslag te wissen.
+Users can delete this data with **Vernietig alles** in the privacy window, or by clearing the browser storage.
 
 ## Privacy
 
-Zie `PRIVACY.md` voor een korte privacyverklaring.
+See [PRIVACY.md](PRIVACY.md) for a short privacy statement.
 
-Kort samengevat:
+In short:
 
-- beeldverwerking en classificatie draaien lokaal in de browser;
-- vision.lab uploadt geen camerabeelden of trainingsvoorbeelden naar een eigen server;
-- bibliotheken en modelbestanden worden wel via internet geladen;
-- de QR-code wordt lokaal gegenereerd.
+- image processing and classification run locally in the browser
+- vision.lab does not upload camera frames or training examples to its own server
+- libraries and model files are loaded from the internet
+- the QR code is generated locally
 
-## Licentie
+## License
 
-De code valt onder MIT. Het lesmateriaal — scenario's, opdrachten en de
-uitleg op niveau 1–3 — onder CC BY-SA 4.0. Zie [LICENSE](LICENSE) en
+Code is MIT-licensed. Teaching materials — scenarios, exercises and the
+level 1–3 explanations — are CC BY-SA 4.0. See [LICENSE](LICENSE) and
 [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
 
-## Gebruik van afbeeldingen
+## Use of images
 
-Gebruikers moeten zelf controleren of zij voldoende rechten en toestemming hebben op afbeeldingen en camerabeelden die zij uploaden, opnemen of in workshops gebruiken.
-
+Users must check that they have the rights and consent they need for any images or camera footage they upload, record, or use in a workshop.
