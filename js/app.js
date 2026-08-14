@@ -2,17 +2,19 @@
    VISION.LAB v4
    ========================================================== */
 
+const LANG_KEY = 'vision_lang';
+
 /* ---------- instellingen ---------- */
 const FEATURES = [
-  ['why','Waarom-paneel','Toon de nearest neighbors achter elke voorspelling'],
-  ['map','Embedding-map','2D-kaart van alle samples + live camera-positie'],
-  ['gal','Sample-galerij','Thumbnails per klasse, klik om te verwijderen'],
-  ['thr','Onzekerheidsdrempel','Het model mag "geen idee" zeggen'],
-  ['frz','Freeze-knop','Frame bevriezen voor voorspel-en-test'],
-  ['upl','Upload / drag & drop','Afbeeldingen als trainingsdata slepen'],
-  ['cmp','Vergelijk-modus','Tweede model live naast het hoofdmodel'],
-  ['priv','Privacy-paneel','"Wat weet dit model over jou" + vernietig-knop'],
-  ['hlp','Uitleg-knop','Toon de ?-knop met uitleg over hoe het model werkt'],
+  ['why','feat.why.name','feat.why.desc'],
+  ['map','feat.map.name','feat.map.desc'],
+  ['gal','feat.gal.name','feat.gal.desc'],
+  ['thr','feat.thr.name','feat.thr.desc'],
+  ['frz','feat.frz.name','feat.frz.desc'],
+  ['upl','feat.upl.name','feat.upl.desc'],
+  ['cmp','feat.cmp.name','feat.cmp.desc'],
+  ['priv','feat.priv.name','feat.priv.desc'],
+  ['hlp','feat.hlp.name','feat.hlp.desc'],
 ];
 const DEFAULTS = { why:1, map:1, gal:1, thr:1, frz:1, upl:1, cmp:0, priv:1, hlp:1 };
 const S = { ...DEFAULTS };
@@ -23,6 +25,59 @@ if (q.has('f')) {
   q.get('f').split('.').forEach(k => { if (k in S) S[k] = 1; });
 }
 const LOCKED = q.has('lock');
+
+/** Dutch unless the visitor's browser says otherwise; the toggle always wins. */
+function initialLang() {
+  const fromUrl = q.get('lang');
+  if (I18N[fromUrl]) return fromUrl;
+  try {
+    const stored = localStorage.getItem(LANG_KEY);
+    if (I18N[stored]) return stored;
+  } catch {}
+  const nav = (navigator.languages || [navigator.language || 'nl']).join(',').toLowerCase();
+  return nav.includes('nl') ? 'nl' : 'en';
+}
+
+let lang = initialLang();
+
+/* ---------- i18n ---------- */
+function tRaw(key) {
+  const dict = I18N[lang] || I18N.nl;
+  return dict[key] ?? I18N.nl[key] ?? key;
+}
+
+function t(key, vars) {
+  const value = tRaw(key);
+  if (typeof value !== 'string' || !vars) return value;
+  return value.replace(/\{(\w+)\}/g, (m, name) => (name in vars ? String(vars[name]) : m));
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.body.dataset.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+  refreshClassChrome();
+  renderDock();
+  if (document.getElementById('ovPrivacy').classList.contains('open')) renderPrivacy();
+  if (!flashTimer) statusEl.textContent = t(baseStatusKey);
+}
+
+function setLang(next) {
+  lang = I18N[next] ? next : 'nl';
+  try { localStorage.setItem(LANG_KEY, lang); } catch {}
+  applyLang();
+}
 
 /* ---------- thema ---------- */
 let theme = q.get('t') === 'light' ? 'light' : 'dark';
@@ -66,6 +121,7 @@ let frozen = false;
 let threshold = 0.70;
 let shadow = null;
 let pca = null;
+let baseStatusKey = 'status.loading';
 
 const thumbCanvas = document.createElement('canvas');
 thumbCanvas.width = THUMB; thumbCanvas.height = THUMB;
@@ -105,7 +161,7 @@ function renderDock() {
     const f = win.dataset.feature;
     if (f && !S[f]) return; // via settings uitgezet: niet in dock
     const b = document.createElement('button');
-    b.textContent = '▢ ' + win.dataset.title;
+    b.textContent = '▢ ' + t(win.dataset.title);
     b.addEventListener('click', () => { win.classList.remove('closed'); renderDock(); });
     dock.appendChild(b);
   });
@@ -197,22 +253,24 @@ async function init() {
   try { await tf.setBackend('webgl'); await tf.ready(); }
   catch { await tf.setBackend('cpu'); await tf.ready(); }
 
-  statusEl.textContent = 'model laden…';
+  statusEl.textContent = t('status.modelLoading');
   net = await mobilenet.load({ version: 2, alpha: 1.0 });
 
-  statusEl.textContent = 'webcam…';
+  statusEl.textContent = t('status.webcam');
   const ok = await startCam();
-  statusEl.textContent = ok ? 'gereed' : 'geen webcam';
+  baseStatusKey = ok ? 'status.ready' : 'status.noWebcam';
+  statusEl.textContent = t(baseStatusKey);
 
   let loaded = false;
   if (q.has('model')) {
     try {
-      statusEl.textContent = 'model ophalen…';
+      statusEl.textContent = t('status.fetchModel');
       const res = await fetch(q.get('model'));
       importPayload(await res.json());
       loaded = true;
-      statusEl.textContent = 'model geladen';
-    } catch { flash('MODEL-URL MISLUKT'); }
+      baseStatusKey = 'status.modelLoaded';
+      statusEl.textContent = t(baseStatusKey);
+    } catch { flash('flash.modelUrlFail'); }
   }
   if (!loaded) {
     try {
@@ -241,11 +299,14 @@ function applySettings() {
 function buildSettingsUI() {
   const list = document.getElementById('settingsList');
   list.innerHTML = '';
-  for (const [key, name, desc] of FEATURES) {
+  for (const [key, nameKey, descKey] of FEATURES) {
     const row = document.createElement('label');
     row.className = 'setting-row';
     row.innerHTML = `<input type="checkbox" ${S[key] ? 'checked' : ''}>
-      <span class="lbl"><b>${name}</b><span>${desc}</span></span>`;
+      <span class="lbl"><b></b><span></span></span>`;
+    const [nameEl, descEl] = row.querySelectorAll('.lbl b, .lbl span');
+    nameEl.textContent = t(nameKey);
+    descEl.textContent = t(descKey);
     row.querySelector('input').addEventListener('change', e => {
       S[key] = e.target.checked ? 1 : 0;
       applySettings();
@@ -283,6 +344,7 @@ function buildShareUrl() {
   const on = Object.keys(S).filter(k => S[k]);
   u.searchParams.set('f', on.join('.'));
   if (theme === 'light') u.searchParams.set('t', 'light');
+  if (lang === 'en') u.searchParams.set('lang', 'en');
   if (document.getElementById('qrLock').checked) u.searchParams.set('lock', '1');
   return u.toString();
 }
@@ -290,7 +352,7 @@ async function renderQR() {
   const url = buildShareUrl();
   const canvas = document.getElementById('qrCanvas');
   if (typeof QRCode === 'undefined') {
-    document.getElementById('qrUrl').textContent = url + ' (QR-bibliotheek niet geladen)';
+    document.getElementById('qrUrl').textContent = url + t('qr.libMissing');
     return;
   }
   await QRCode.toCanvas(canvas, url, {
@@ -306,7 +368,7 @@ async function renderQR() {
 document.getElementById('btnQR').addEventListener('click', async () => { await renderQR(); openModal('ovQR'); });
 document.getElementById('qrLock').addEventListener('change', renderQR);
 document.getElementById('btnCopyUrl').addEventListener('click', () => {
-  navigator.clipboard.writeText(buildShareUrl()).then(() => flash('URL GEKOPIEERD'));
+  navigator.clipboard.writeText(buildShareUrl()).then(() => flash('flash.urlCopied'));
 });
 
 /* ---------- embeddings ---------- */
@@ -385,12 +447,32 @@ function predictOn(emb, sampleList) {
   return { confidences, neighbors: scored.slice(0, SHOW_NEIGHBORS), topSim: scored[0].sim };
 }
 
+function defaultClassName() {
+  return t('class.default', { n: classCounter });
+}
+
+function refreshClassChrome() {
+  for (const [id, c] of classes) {
+    c.els.card.querySelector('.record').textContent = t('class.record');
+    c.els.card.querySelector('.btn-clear').textContent = t('class.clear');
+    c.els.card.querySelectorAll('.gallery img').forEach(img => {
+      img.title = t('class.removeThumb');
+    });
+    updateCount(id);
+  }
+  btnCam.textContent = camOn ? t('cam.off') : t('cam.on');
+  btnFreeze.textContent = frozen ? t('cam.live') : t('cam.freeze');
+  const empty = shadowBars.querySelector('[data-i18n="cmp.empty"]');
+  if (empty) empty.textContent = t('cmp.empty');
+  if (document.getElementById('ovSettings').classList.contains('open')) buildSettingsUI();
+}
+
 /* ---------- klassen ---------- */
 function addClass(name, forcedId) {
   classCounter++;
   const id = forcedId || ('class-' + classCounter);
   const colorVar = '--c' + ((classCounter - 1) % N_COLORS + 1);
-  const displayName = name || 'KLASSE ' + classCounter;
+  const displayName = name || defaultClassName();
 
   const card = document.createElement('div');
   card.className = 'class-card';
@@ -399,12 +481,12 @@ function addClass(name, forcedId) {
     <div class="class-head">
       <span class="color-dot"></span>
       <input type="text" value="${displayName}">
-      <span class="sample-count">0 samples</span>
+      <span class="sample-count"></span>
     </div>
     <div class="bar-track"><div class="bar-fill"></div><div class="bar-pct">–</div></div>
     <div class="class-actions">
-      <button class="record">⏺ Opnemen (hold)</button>
-      <button class="btn-clear">Wis</button>
+      <button class="record"></button>
+      <button class="btn-clear"></button>
       <button class="btn-del">✕</button>
     </div>
     <div class="gallery" data-feature="gal"></div>`;
@@ -420,6 +502,9 @@ function addClass(name, forcedId) {
   };
   classes.set(id, { name: displayName, colorVar, els });
   if (!S.gal) els.gallery.style.display = 'none';
+  els.count.textContent = t('class.samples', { n: 0 });
+  card.querySelector('.record').textContent = t('class.record');
+  card.querySelector('.btn-clear').textContent = t('class.clear');
 
   els.nameInput.addEventListener('input', () => {
     classes.get(id).name = els.nameInput.value; saveSoon();
@@ -472,7 +557,7 @@ async function addImageSample(classId, file) {
 function updateCount(classId) {
   const c = classes.get(classId); if (!c) return;
   const n = samples.filter(s => s.classId === classId).length;
-  c.els.count.textContent = n + ' samples';
+  c.els.count.textContent = t('class.samples', { n });
   if (!n) { c.els.fill.style.width = '0%'; c.els.pct.textContent = '–'; }
 }
 function addSampleToGallery(sample) {
@@ -480,7 +565,7 @@ function addSampleToGallery(sample) {
   const img = document.createElement('img');
   img.src = sample.thumb;
   if (sample.up) img.classList.add('noflip');
-  img.title = 'Klik om te verwijderen';
+  img.title = t('class.removeThumb');
   img.dataset.sampleId = sample.id;
   img.addEventListener('click', () => { removeSample(sample.id); saveSoon(); });
   c.els.gallery.appendChild(img);
@@ -509,7 +594,7 @@ function deleteClass(id) {
 
 /* ---------- opnemen ---------- */
 function startRecording(id) {
-  if (!camOn && !frozen) { flash('CAMERA STAAT UIT'); return; }
+  if (!camOn && !frozen) { flash('flash.cameraOffBlock'); return; }
   recording = id; recDot.classList.add('on'); captureLoop();
 }
 function stopRecording() { recording = null; recDot.classList.remove('on'); }
@@ -527,12 +612,12 @@ async function captureLoop() {
 
 /* ---------- demo-set ---------- */
 async function loadDemoSet() {
-  if (samples.length && !confirm('Demo-set laden? Je huidige klassen en samples worden vervangen.')) return;
+  if (samples.length && !confirm(t('demo.confirm'))) return;
   resetAll(false);
-  flash('DEMO-SET GENEREREN…');
+  flash('flash.demoGenerating');
 
-  const idA = addClass('RONDJES');
-  const idB = addClass('BLOKJES');
+  const idA = addClass(t('demo.classA'));
+  const idB = addClass(t('demo.classB'));
 
   const c = document.createElement('canvas');
   c.width = c.height = MODEL_SIZE;
@@ -566,7 +651,7 @@ async function loadDemoSet() {
   }
 
   saveSoon();
-  flash('DEMO-SET GELADEN');
+  flash('flash.demoLoaded');
 }
 async function addCanvasSample(classId, canvas) {
   const { emb, thumb } = await extractSampleData(canvas);
@@ -585,7 +670,7 @@ async function startCam() {
     video.srcObject = camStream;
     await new Promise(res => video.onloadedmetadata = res);
     camOn = true;
-    btnCam.textContent = '◉ Uit';
+    btnCam.textContent = t('cam.off');
     return true;
   } catch { camOn = false; return false; }
 }
@@ -593,26 +678,29 @@ function stopCam() {
   camStream?.getTracks().forEach(t => t.stop());
   video.srcObject = null;
   camStream = null; camOn = false;
-  btnCam.textContent = '○ Aan';
+  btnCam.textContent = t('cam.on');
 }
 btnCam.addEventListener('click', () => {
-  if (camOn) { stopCam(); flash('CAMERA UIT'); }
-  else { statusEl.textContent = 'webcam…'; startCam().then(ok => flash(ok ? 'camera aan' : 'geen webcam')); }
+  if (camOn) { stopCam(); flash('flash.cameraOff'); }
+  else { statusEl.textContent = t('status.webcam'); startCam().then(ok => {
+    if (ok) { baseStatusKey = 'status.ready'; flash('flash.cameraOn'); }
+    else { baseStatusKey = 'status.noWebcam'; flash('flash.noWebcam'); }
+  }); }
 });
 
 /* ---------- freeze ---------- */
 btnFreeze.addEventListener('click', () => {
-  if (!frozen && !camOn) { flash('CAMERA STAAT UIT'); return; }
+  if (!frozen && !camOn) { flash('flash.cameraOffBlock'); return; }
   frozen = !frozen;
   if (frozen) {
     freezeCtx.drawImage(video, 0, 0, freezeCanvas.width, freezeCanvas.height);
     freezeCanvas.style.display = 'block';
     frozenTag.style.display = 'block';
-    btnFreeze.textContent = '▶ Live';
+    btnFreeze.textContent = t('cam.live');
   } else {
     freezeCanvas.style.display = 'none';
     frozenTag.style.display = 'none';
-    btnFreeze.textContent = '❄ Freeze';
+    btnFreeze.textContent = t('cam.freeze');
   }
 });
 
@@ -678,7 +766,7 @@ function drawMap(liveEmb) {
   if (!pca) {
     mapCtx.fillStyle = mutedCol;
     mapCtx.font = '11px monospace';
-    mapCtx.fillText('Minimaal 3 samples nodig voor de kaart…', 14, H/2);
+    mapCtx.fillText(t('map.needSamples'), 14, H/2);
     return;
   }
   const b = pca.bounds;
@@ -723,7 +811,7 @@ async function predictLoop() {
           if (conf > best) { best = conf; winner = { c, conf }; }
         }
         if (unknown) {
-          verdictEl.textContent = '¯\\_(ツ)_/¯ GEEN IDEE';
+          verdictEl.textContent = t('verdict.noIdea');
           verdictEl.style.color = 'var(--muted)';
         } else if (winner && best > 0) {
           winner.c.els.card.classList.add('winner');
@@ -788,7 +876,7 @@ document.getElementById('fileInputB').addEventListener('change', async e => {
     });
   });
   e.target.value = '';
-  flash('MODEL B GELADEN');
+  flash('flash.modelBLoaded');
 });
 function renderShadow(emb) {
   const res = predictOn(emb, shadow.samples);
@@ -851,18 +939,17 @@ function saveSoon() {
   saveTimer = setTimeout(() => {
     try {
       localStorage.setItem('tm_state', JSON.stringify(buildPayload()));
-      flash('AUTOSAVE ✓');
+      flash('flash.autosaveOk');
     } catch (err) {
-      flash('AUTOSAVE MISLUKT (VOL?)');
+      flash('flash.autosaveFail');
     }
   }, 1500);
 }
 let flashTimer = null;
-function flash(msg) {
-  const base = 'gereed';
-  statusEl.textContent = msg;
+function flash(key) {
+  statusEl.textContent = t(key);
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => statusEl.textContent = base, 2000);
+  flashTimer = setTimeout(() => { statusEl.textContent = t(baseStatusKey); flashTimer = null; }, 2000);
 }
 
 /* ---------- privacy ---------- */
@@ -870,35 +957,35 @@ function renderPrivacy() {
   const el = document.getElementById('privStats');
   const size = (localStorage.getItem('tm_state') || '').length;
   const rows = [...classes.entries()].map(([id, c]) =>
-    `<div class="privstat">→ ${c.name}: <b>${samples.filter(s => s.classId === id).length}</b> voorbeelden</div>`).join('');
+    `<div class="privstat">${t('privacy.statsClass', { name: c.name })} <b>${samples.filter(s => s.classId === id).length}</b> ${t('privacy.statsExamples')}</div>`).join('');
   el.innerHTML = `
-    <div class="privstat">Opgeslagen trainingsvoorbeelden: <b>${samples.length}</b></div>
+    <div class="privstat">${t('privacy.statsTotal')} <b>${samples.length}</b></div>
     ${rows}
-    <div class="privstat">Geheugengebruik: <b>${(size/1024).toFixed(0)} KB</b> in deze browser</div>`;
+    <div class="privstat">${t('privacy.statsMemory')} <b>${(size/1024).toFixed(0)}</b> ${t('privacy.statsKb')}</div>`;
 }
 document.getElementById('btnDestroy').addEventListener('click', () => {
   localStorage.removeItem('tm_state');
   resetAll(false);
   shadow = null;
   shadowBars.innerHTML =
-    '<p style="color:var(--muted);font-size:.68rem">Nog geen tweede model geladen.</p>';
+    `<p style="color:var(--muted);font-size:.68rem" data-i18n="cmp.empty">${t('cmp.empty')}</p>`;
   addClass(); addClass();
   document.getElementById('ovPrivacy').classList.remove('open');
-  flash('ALLES VERNIETIGD');
+  flash('flash.allDestroyed');
 });
 
 /* ---------- preset ---------- */
 function loadPreset() {
   resetAll(false);
-  addClass('MAG BINNEN');
-  addClass('MAG NIET BINNEN');
+  addClass(t('preset.classIn'));
+  addClass(t('preset.classOut'));
   openModal('ovPreset');
   saveSoon();
 }
 
 /* ---------- reset ---------- */
 function resetAll(confirmFirst = true) {
-  if (confirmFirst && !confirm('Alles wissen? Klassen én samples verdwijnen (ook de autosave).')) return true;
+  if (confirmFirst && !confirm(t('reset.confirm'))) return true;
   samples = []; sampleCounter = 0;
   for (const [, c] of classes) c.els.card.remove();
   classes.clear(); classCounter = 0;
@@ -938,7 +1025,13 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.getElementById('presenterHint').addEventListener('click', () => setPresenter(false));
 
+document.getElementById('btnLang').addEventListener('click', () => {
+  setLang(lang === 'nl' ? 'en' : 'nl');
+  if (document.getElementById('ovQR').classList.contains('open')) renderQR();
+});
+applyLang();
+
 init().catch(err => {
-  statusEl.textContent = 'fout: ' + err.message;
+  statusEl.textContent = t('status.error', { msg: err.message });
   console.error(err);
 });

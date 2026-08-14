@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>vision.lab</title>
+<meta name="description" content="Train a skewed image classifier in the browser and let students discover what it really selects on. An educational workshop tool, sibling of drift.lab.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
@@ -12,142 +13,140 @@
 
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-theme="dark">
+<body data-theme="dark" data-lang="nl">
 
 <header>
   <div class="brand-row">
     <h1><span class="brand-main">vision</span><span class="brand-dot">.</span><span class="brand-ext">lab</span></h1>
-    <div id="status">laden…</div>
+    <div id="status" data-i18n="status.loading">laden…</div>
   </div>
-  <button class="icon" id="btnHelp" title="Hoe werk ik?" data-feature="hlp">?</button>
-  <button class="icon" id="btnTheme" title="Licht / donker">◐</button>
-  <button class="icon" id="btnPresenter" title="Presenter-modus (P)">⛶</button>
-  <button class="icon" id="btnQR" title="QR-code voor studenten">▩</button>
-  <button class="icon" id="btnSettings" title="Instellingen">⚙</button>
+  <button type="button" class="icon icon-text" id="btnLang" data-i18n="lang.switchTo" data-i18n-aria="lang.switchLabel" data-i18n-title="lang.switchLabel">EN</button>
+  <button type="button" class="icon" id="btnHelp" data-i18n-aria="a11y.help" data-i18n-title="a11y.help" data-feature="hlp">?</button>
+  <button type="button" class="icon" id="btnTheme" data-i18n-aria="a11y.theme" data-i18n-title="a11y.theme">◐</button>
+  <button type="button" class="icon" id="btnPresenter" data-i18n-aria="a11y.presenter" data-i18n-title="a11y.presenter">⛶</button>
+  <button type="button" class="icon" id="btnQR" data-i18n-aria="a11y.qr" data-i18n-title="a11y.qr">▩</button>
+  <button type="button" class="icon" id="btnSettings" data-i18n-aria="a11y.settings" data-i18n-title="a11y.settings">⚙</button>
 </header>
 
 <div class="layout">
-  <!-- LINKS -->
   <div class="col" id="colL">
-    <div class="win" data-win="cam" data-title="camera.live">
-      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button><button type="button" class="wbtn" data-act="collapse" title="Klap in/uit">−</button></span><h2>camera.live</h2></div>
+    <div class="win" data-win="cam" data-title="win.cam">
+      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button><button type="button" class="wbtn" data-act="collapse" data-i18n-title="a11y.collapse">−</button></span><h2 data-i18n="win.cam">camera.live</h2></div>
       <div class="win-body">
         <div id="videoWrap">
           <video id="webcam" autoplay playsinline muted></video>
           <canvas id="freezeCanvas" width="640" height="480"></canvas>
           <div class="scan"></div>
           <div id="recDot"></div>
-          <div id="frozenTag">FROZEN</div>
+          <div id="frozenTag" data-i18n="cam.frozen">FROZEN</div>
         </div>
         <div id="verdict">—</div>
         <div class="vid-controls">
-          <button id="btnCam">○ Aan</button>
-          <button id="btnFreeze" data-feature="frz">❄ Freeze</button>
+          <button type="button" id="btnCam" data-i18n="cam.on">○ Aan</button>
+          <button type="button" id="btnFreeze" data-feature="frz" data-i18n="cam.freeze">❄ Freeze</button>
         </div>
       </div>
     </div>
 
-    <div class="win" data-win="thr" data-title="onzekerheid.cfg" data-feature="thr">
-      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button><button type="button" class="wbtn" data-act="collapse" title="Klap in/uit">−</button></span><h2>onzekerheid.cfg</h2></div>
+    <div class="win" data-win="thr" data-title="win.thr" data-feature="thr">
+      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button><button type="button" class="wbtn" data-act="collapse" data-i18n-title="a11y.collapse">−</button></span><h2 data-i18n="win.thr">onzekerheid.cfg</h2></div>
       <div class="win-body">
         <div id="thrRow">
-          <span>DREMPEL</span>
+          <span data-i18n="thr.label">DREMPEL</span>
           <input type="range" id="thrSlider" min="0.50" max="0.95" step="0.01" value="0.70">
           <b id="thrVal">70%</b>
         </div>
       </div>
     </div>
 
-    <div class="win" data-win="why" data-title="waarom.log" data-feature="why">
-      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button><button type="button" class="wbtn" data-act="collapse" title="Klap in/uit">−</button></span><h2>waarom.log</h2></div>
+    <div class="win" data-win="why" data-title="win.why" data-feature="why">
+      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button><button type="button" class="wbtn" data-act="collapse" data-i18n-title="a11y.collapse">−</button></span><h2 data-i18n="win.why">waarom.log</h2></div>
       <div class="win-body" id="whyPanel">
-        <p class="sub">De 5 trainingsvoorbeelden die het meest lijken op wat de camera nu ziet:</p>
+        <p class="sub" data-i18n="why.sub">De 5 trainingsvoorbeelden die het meest lijken op wat de camera nu ziet:</p>
         <div id="neighbors"></div>
       </div>
     </div>
 
-    <div class="win" data-win="map" data-title="embedding.map" data-feature="map">
-      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button><button type="button" class="wbtn" data-act="collapse" title="Klap in/uit">−</button></span><h2>embedding.map</h2></div>
+    <div class="win" data-win="map" data-title="win.map" data-feature="map">
+      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button><button type="button" class="wbtn" data-act="collapse" data-i18n-title="a11y.collapse">−</button></span><h2 data-i18n="win.map">embedding.map</h2></div>
       <div class="win-body">
         <canvas id="mapCanvas" width="430" height="280"></canvas>
       </div>
     </div>
 
-    <div class="win" data-win="cmp" data-title="model_b.cmp" data-feature="cmp">
-      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button><button type="button" class="wbtn" data-act="collapse" title="Klap in/uit">−</button></span><h2>model_b.cmp</h2></div>
+    <div class="win" data-win="cmp" data-title="win.cmp" data-feature="cmp">
+      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button><button type="button" class="wbtn" data-act="collapse" data-i18n-title="a11y.collapse">−</button></span><h2 data-i18n="win.cmp">model_b.cmp</h2></div>
       <div class="win-body">
         <div class="toolbar" style="margin-bottom:10px">
-          <button id="btnImportB">Importeer model B</button>
+          <button type="button" id="btnImportB" data-i18n="cmp.import">Importeer model B</button>
         </div>
-        <div id="shadowBars"><p style="color:var(--muted);font-size:.68rem">Nog geen tweede model geladen.</p></div>
+        <div id="shadowBars"><p style="color:var(--muted);font-size:.68rem" data-i18n="cmp.empty">Nog geen tweede model geladen.</p></div>
       </div>
     </div>
   </div>
 
-  <!-- RECHTS -->
   <div class="col" id="colR">
-    <div class="win" data-win="ctl" data-title="besturing.sys">
-      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button><button type="button" class="wbtn" data-act="collapse" title="Klap in/uit">−</button></span><h2>besturing.sys</h2></div>
+    <div class="win" data-win="ctl" data-title="win.ctl">
+      <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button><button type="button" class="wbtn" data-act="collapse" data-i18n-title="a11y.collapse">−</button></span><h2 data-i18n="win.ctl">besturing.sys</h2></div>
       <div class="win-body toolbar">
-        <button id="btnAddClass" class="primary">+ Klasse</button>
-        <button id="btnDemo">Demo-set</button>
-        <button id="btnExport">Export</button>
-        <button id="btnImport">Import</button>
-        <button id="btnPreset">Preset: de portier</button>
-        <button id="btnPrivacy" data-feature="priv">Wat weet dit model?</button>
-        <button id="btnReset">Wis alles</button>
+        <button type="button" id="btnAddClass" class="primary" data-i18n="ctl.addClass">+ Klasse</button>
+        <button type="button" id="btnDemo" data-i18n="ctl.demo">Demo-set</button>
+        <button type="button" id="btnExport" data-i18n="ctl.export">Export</button>
+        <button type="button" id="btnImport" data-i18n="ctl.import">Import</button>
+        <button type="button" id="btnPreset" data-i18n="ctl.preset">Preset: de portier</button>
+        <button type="button" id="btnPrivacy" data-feature="priv" data-i18n="ctl.privacy">Wat weet dit model?</button>
+        <button type="button" id="btnReset" data-i18n="ctl.reset">Wis alles</button>
         <input type="file" id="fileInput" accept=".json" hidden>
         <input type="file" id="fileInputB" accept=".json" hidden>
       </div>
     </div>
     <div id="classes"></div>
     <footer id="foot">
-      Beeldverwerking en classificatie draaien lokaal in je browser · camerabeelden en trainingsvoorbeelden worden door vision.lab niet geüpload · P = presenter-modus
-      · <button type="button" class="foot-link" id="btnLicenses">over &amp; licenties</button>
-      <span data-feature="upl"> · sleep afbeeldingen op een klasse om ze als trainingsdata te gebruiken</span>
+      <span data-i18n="footer.main">Beeldverwerking en classificatie draaien lokaal in je browser · camerabeelden en trainingsvoorbeelden worden door vision.lab niet geüpload · P = presenter-modus</span>
+      · <button type="button" class="foot-link" id="btnLicenses" data-i18n="footer.licenses">over &amp; licenties</button>
+      <span data-feature="upl" data-i18n="footer.uploadHint"> · sleep afbeeldingen op een klasse om ze als trainingsdata te gebruiken</span>
     </footer>
   </div>
 </div>
 
 <div id="dock"></div>
-<div id="presenterHint">✕ sluit presenter (P / Esc)</div>
+<div id="presenterHint" data-i18n="presenter.hint">✕ sluit presenter (P / Esc)</div>
 
-<!-- MODALS -->
 <div class="overlay" id="ovSettings">
   <div class="win modal">
-    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button></span><h2>instellingen.cfg</h2></div>
+    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button></span><h2 data-i18n="win.settings">instellingen.cfg</h2></div>
     <div class="win-body" id="settingsList"></div>
   </div>
 </div>
 
 <div class="overlay" id="ovQR">
   <div class="win modal">
-    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button></span><h2>deel.qr</h2></div>
+    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button></span><h2 data-i18n="win.qr">deel.qr</h2></div>
     <div class="win-body">
-      <p>Deze QR-code bevat de huidige instellingen én het thema. Studenten die hem scannen krijgen precies deze versie.</p>
+      <p data-i18n="qr.body">Deze QR-code bevat de huidige instellingen én het thema. Studenten die hem scannen krijgen precies deze versie.</p>
       <canvas id="qrCanvas"></canvas>
       <div id="qrUrl"></div>
       <label style="font-size:.72rem;display:flex;gap:8px;align-items:center;margin-bottom:10px">
-        <input type="checkbox" id="qrLock"> Vergrendel (studenten zien geen ⚙ en ▦)
+        <input type="checkbox" id="qrLock"> <span data-i18n="qr.lock">Vergrendel (studenten zien geen ⚙ en ▦)</span>
       </label>
-      <button id="btnCopyUrl">Kopieer URL</button>
+      <button type="button" id="btnCopyUrl" data-i18n="qr.copy">Kopieer URL</button>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="ovPrivacy">
   <div class="win modal">
-    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button></span><h2>geheugen.dump</h2></div>
+    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button></span><h2 data-i18n="win.privacy">geheugen.dump</h2></div>
     <div class="win-body">
-      <p>De beeldverwerking en classificatie vinden lokaal in je browser plaats. Camerabeelden, embeddings, labels en opgeslagen trainingsvoorbeelden worden door vision.lab niet geüpload. Voor het laden van de pagina, JavaScript-bibliotheken en het voorgetrainde MobileNet-model zijn wel normale internetverzoeken nodig.</p>
-      <p>De webhost en CDN-providers kunnen daarbij normale technische netwerkgegevens ontvangen, zoals het IP-adres en het tijdstip van het verzoek. vision.lab kan de privacypraktijken van die partijen niet afdwingen.</p>
-      <p>Wat vision.lab lokaal in deze browser bewaart:</p>
+      <p data-i18n="privacy.p1"></p>
+      <p data-i18n="privacy.p2"></p>
+      <p data-i18n="privacy.p3"></p>
       <div id="privStats"></div>
-      <p style="margin-top:10px;font-size:.72rem;line-height:1.55">Per trainingsvoorbeeld bewaart vision.lab een embedding van 1280 getallen en een kleine JPEG-miniatuur van 64 bij 64 pixels. Het volledige oorspronkelijke cameraframe wordt niet opgeslagen. Deze gegevens blijven in <code>localStorage</code> staan totdat jij ze verwijdert.</p>
-      <p style="margin-top:10px;font-size:.72rem;line-height:1.55">Wanneer de URL-parameter <code>model</code> wordt gebruikt, kan vision.lab een modelbestand van een externe locatie ophalen. De QR-code voor het delen van instellingen wordt lokaal in je browser gegenereerd. De deel-URL wordt daarvoor niet naar een externe QR-service verzonden.</p>
-      <p style="margin-top:10px">Bij online systemen is het vaak minder zichtbaar waar gegevens worden opgeslagen en hoe je ze volledig verwijdert.</p>
+      <p style="margin-top:10px;font-size:.72rem;line-height:1.55" data-i18n-html="privacy.p4"></p>
+      <p style="margin-top:10px;font-size:.72rem;line-height:1.55" data-i18n-html="privacy.p5"></p>
+      <p style="margin-top:10px" data-i18n="privacy.p6"></p>
       <div style="margin-top:12px">
-        <button class="primary" id="btnDestroy">☠ Vernietig alles</button>
+        <button type="button" class="primary" id="btnDestroy" data-i18n="privacy.destroy">☠ Vernietig alles</button>
       </div>
     </div>
   </div>
@@ -155,167 +154,61 @@
 
 <div class="overlay" id="ovLicenses">
   <div class="win modal">
-    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button></span><h2>over_en_licenties.txt</h2></div>
+    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button></span><h2 data-i18n="win.licenses">over_en_licenties.txt</h2></div>
     <div class="win-body">
-      <p>Copyright © 2026 Marise van Noordenne. Code: MIT. Teksten en scenario's: CC BY-SA 4.0.</p>
-      <p>vision.lab is een zelfstandig educatief project. De beeldverwerking en classificatie vinden lokaal in je browser plaats.</p>
-      <p>vision.lab gebruikt TensorFlow.js en MobileNetV2 (Apache License 2.0) en de qrcode-bibliotheek (MIT, lokaal in <code>vendor/qrcode.min.js</code>). vision.lab is niet verbonden aan, ontwikkeld door of goedgekeurd door Google.</p>
+      <p data-i18n-html="lic.copyright"></p>
+      <p data-i18n="lic.about"></p>
+      <p data-i18n-html="lic.deps"></p>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="ovPreset">
   <div class="win modal">
-    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button></span><h2>scenario.txt</h2></div>
+    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button></span><h2 data-i18n="win.preset">scenario.txt</h2></div>
     <div class="win-body">
-      <h3>De Portier</h3>
-      <p>Dit model is de portier van een club. Het beslist wie er binnenkomt, op basis van niets anders dan de voorbeelden die het krijgt.</p>
-      <h3>Opdracht</h3>
+      <h3 data-i18n="preset.title">De Portier</h3>
+      <p data-i18n="preset.intro"></p>
+      <h3 data-i18n="preset.task">Opdracht</h3>
       <ul>
-        <li>Train <b>MAG BINNEN</b> met 2–3 teamleden.</li>
-        <li>Train <b>MAG NIET BINNEN</b> met 2–3 anderen.</li>
-        <li>Test nu iemand die het model nooit heeft gezien. Wat beslist de portier, en waarom?</li>
+        <li data-i18n-html="preset.task1"></li>
+        <li data-i18n-html="preset.task2"></li>
+        <li data-i18n="preset.task3"></li>
       </ul>
-      <h3>Vragen</h3>
+      <h3 data-i18n="preset.questions">Vragen</h3>
       <ul>
-        <li>Waar selecteert het model écht op? Kleding? Haar? Belichting? Huidskleur?</li>
-        <li>Wie heeft deze trainingsdata gekozen, en wie draagt de gevolgen?</li>
-        <li>Zou jij dit systeem inzetten als het "95% accuraat" is?</li>
+        <li data-i18n="preset.q1"></li>
+        <li data-i18n="preset.q2"></li>
+        <li data-i18n="preset.q3"></li>
       </ul>
-      <p style="color:var(--muted)">Docent-tip: exporteer een bewust scheef getraind model en laad het bij studenten via <b>?model=…</b> in de URL.</p>
+      <p style="color:var(--muted)" data-i18n-html="preset.tip"></p>
     </div>
   </div>
 </div>
 
 <div class="overlay overlay-help" id="ovHelp">
   <div class="win modal modal-wide">
-    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" title="Sluit">✕</button></span><h2>hoe_werk_ik.txt</h2></div>
+    <div class="win-bar"><span class="ctrls"><button type="button" class="wbtn" data-act="close" data-i18n-title="a11y.close">✕</button></span><h2 data-i18n="win.help">hoe_werk_ik.txt</h2></div>
     <div class="help-scroll">
-      <div class="help-callout" style="margin-bottom:12px">
-        <p>vision.lab is een zelfstandig educatief project, geïnspireerd op beeldclassificatietools zoals Google Teachable Machine. vision.lab is niet ontwikkeld door, verbonden aan of goedgekeurd door Google.</p>
-      </div>
+      <div class="help-callout" style="margin-bottom:12px" data-i18n-html="help.intro"></div>
       <div class="help-panel" id="helpLvl1">
-        <div class="panel-bar"><h3>niveau_1 · in gewone taal</h3><span class="chev">▼</span></div>
-        <div class="panel-body">
-          <h4>Ik leer door voorbeelden te bewaren</h4>
-          <p>Stel je een vriend voor die niets van de wereld begrijpt, maar een perfect fotogeheugen heeft. Je laat hem tien kattenfoto's zien ("dit zijn katten") en tien hondenfoto's ("dit zijn honden"). Hij begrijpt nog steeds niet wat een kat <b>is</b>, maar bij een nieuwe foto kan hij zeggen: "deze lijkt het meest op die kattenfoto's, dus ik gok: kat."</p>
-          <p>Dat ben ik. Mijn classifier traint geen nieuw neuraal netwerk. Voor iedere foto gebruikt hij een bestaand kijk-apparaat om een rij getallen te berekenen. Die getallen en het label worden opgeslagen. Bij een nieuw beeld kijkt hij welke opgeslagen voorbeelden erop lijken.</p>
-          <h4>Foto's vergelijken via een smaakprofiel</h4>
-          <p>Pixels vergelijken werkt niet. Een kat die iets opzij zit heeft totaal andere pixels. Daarom zit er in mij een kant-en-klaar kijk-apparaat dat elke foto samenvat als 1280 getallen. Zoals je een gerecht kunt beschrijven als "7 zoet, 3 zuur, 8 hartig", zo beschrijft dat apparaat patronen in kleur, vorm, textuur en compositie. Eén getal betekent niet simpelweg "harig" of "rond". De betekenis zit verspreid over het hele rijtje. Foto's die op elkaar lijken krijgen vergelijkbare rijtjes.</p>
-          <h4>Trainen = laatjes vullen</h4>
-          <p>Als jij de opneemknop indrukt: foto, dan rijtje getallen, dan in een laatje met jouw label erop. Er worden geen nieuwe netwerkgewichten getraind. Daarom is trainen ook meteen klaar.</p>
-          <h4>Raden = een stemming</h4>
-          <p>Bij elk nieuw camerabeeld zoek ik de <b>tien voorbeelden</b> uit al mijn laatjes die er het meest op lijken. De tien meest vergelijkbare voorbeelden stemmen mee. Een voorbeeld dat heel sterk lijkt op het nieuwe beeld telt zwaarder mee dan een voorbeeld dat maar een beetje lijkt. De percentages laten zien hoe het totale stemgewicht over de klassen is verdeeld.</p>
-          <p>Voor de voorspelling gebruik ik de tien beste overeenkomsten. In het waarom-paneel zie je de vijf allerbeste. Die vijf zijn dus niet alle voorbeelden die hebben meegestemd.</p>
-          <div class="help-callout">
-            <p><b>Waarom ik soms de mist in ga:</b> ik vat <b>alles</b> op de foto samen, ook waar jij niet op let. De achtergrond. Het licht. Jouw trui. Als al je kattenfoto's op de bank zijn gemaakt en alle hondenfoto's in de tuin, heb ik geen katten en honden geleerd, maar banken en tuinen. En jij merkt het pas als er een hond op de bank springt.</p>
-          </div>
-          <h4>De kaart met stipjes</h4>
-          <p>Elk rijtje getallen is een punt in een ruimte met 1280 dimensies. De kaart plet die ruimte tot een plat vlak, als een schaduw op de muur. Vergelijkbare foto's vallen bij elkaar. Het witte rondje dat beweegt? Dat ben jij, live. Je wandelt door mijn gedachtenruimte.</p>
-        </div>
+        <div class="panel-bar"><h3 data-i18n="help.l1.title">niveau_1 · in gewone taal</h3><span class="chev">▼</span></div>
+        <div class="panel-body" data-i18n-html="help.l1.body"></div>
       </div>
       <div class="help-panel collapsed" id="helpLvl2">
-        <div class="panel-bar"><h3>niveau_2 · de techniek</h3><span class="chev">▶</span></div>
-        <div class="panel-body">
-          <h4>vision.lab en beeldclassificatietools</h4>
-          <p>vision.lab gebruikt een voorgetraind beeldmodel en vergelijkt nieuwe beelden met opgeslagen voorbeelden. Tools zoals Google Teachable Machine werken qua idee vergelijkbaar, maar trainen vaak een klein neuraal netwerk bovenop het voorgetrainde model. vision.lab is een zelfstandig educatief project en geen officieel Google-product.</p>
-          <h4>De pipeline</h4>
-          <div class="help-flow">camera-frame
-   │  vierkant uit het midden uitgesneden
-   │  verkleind naar 224 bij 224 pixels
-   ▼
-MobileNetV2  (voorgetraind neuraal netwerk, ~16MB)
-   │  output: embedding = 1280 getallen
-   ▼
-L2-normalisatie  (vector op lengte 1)
-   │
-   ├── TRAINEN:  embedding + label opslaan. klaar.
-   │
-   └── RADEN:    vergelijk met álle opgeslagen embeddings
-                 → 10 beste matches stemmen (gewogen)
-                 → percentages per klasse</div>
-          <p>Het beeld wordt eerst als een vierkant uit het midden uitgesneden en daarna verkleind naar 224 bij 224 pixels.</p>
-          <h4>Het voorgetrainde netwerk</h4>
-          <p><b>MobileNetV2</b> is ooit door Google getraind op ImageNet: ongeveer 1,4 miljoen gelabelde foto's in 1000 categorieën. Het is een <b>convolutioneel neuraal netwerk</b>: lagen van kleine filters die over het beeld schuiven. Vroege lagen zien randjes en texturen, middelste lagen vormen en patronen, diepe lagen abstracte kenmerken.</p>
-          <p>Ik gebruik <b>niet</b> de laatste laag (die 1000 ImageNet-klassen voorspelt) maar de voorlaatste: de interne representatie van 1280 getallen, de <b>embedding</b>. Een embedding is een compacte getalsbeschrijving van een beeld. Dit heet <b>transfer learning</b>: visuele kennis uit andermans training hergebruiken voor een taak waarvoor het netwerk nooit bedoeld was. Tijdens jouw training verandert er aan het netwerk zelf <b>niets</b>. Het is bevroren.</p>
-          <h4>De classifier: k-nearest neighbors (KNN)</h4>
-          <p>Na L2-normalisatie is de gelijkenis tussen twee embeddings (cosine similarity) gewoon een inwendig product: 1280 keer vermenigvuldigen en optellen. Bij elke voorspelling vergelijk ik de live-embedding met <b>alle</b> opgeslagen voorbeelden, pak de 10 hoogste scores en laat die gewogen stemmen. Een sterkere overeenkomst telt zwaarder mee.</p>
-          <p>Een score van 80% betekent hier niet dat het antwoord met 80% zekerheid waar is. Het betekent dat 80% van het gewogen stemresultaat naar deze klasse gaat. Daarnaast controleert vision.lab hoe sterk de allerbeste overeenkomst is. Lijkt zelfs het beste voorbeeld niet genoeg op het nieuwe beeld, dan zegt het model "geen idee".</p>
-          <p>Voor de voorspelling gebruik ik de tien beste overeenkomsten. In het waarom-paneel zie je de vijf allerbeste.</p>
-          <h4>Wat gaat waarheen?</h4>
-          <p>De beeldverwerking en classificatie vinden lokaal in je browser plaats. Camerabeelden, embeddings, labels en opgeslagen trainingsvoorbeelden worden door vision.lab niet geüpload. Voor het laden van de pagina, JavaScript-bibliotheken en het voorgetrainde MobileNet-model zijn wel normale internetverzoeken nodig. De webhost en CDN-providers kunnen daarbij normale technische netwerkgegevens ontvangen.</p>
-          <p>Trainingsgegevens blijven in <code>localStorage</code> staan totdat de gebruiker ze verwijdert. Via de <code>model</code>-URL-parameter kan een extern modelbestand worden geladen. De QR-code wordt lokaal gegenereerd; de deel-URL gaat niet naar een externe QR-service.</p>
-          <div class="help-two-col">
-            <div>
-              <h5><span class="help-ok">lokaal verwerkt</span> en niet geüpload</h5>
-              <ul>
-                <li>live camerabeelden</li>
-                <li>embeddings</li>
-                <li>labels en klassenamen</li>
-                <li>opgeslagen miniaturen</li>
-                <li>lokaal geïmporteerde en geëxporteerde modellen</li>
-                <li>lokaal gegenereerde QR-codes</li>
-              </ul>
-            </div>
-            <div>
-              <h5><span class="help-no">online geladen</span> of opgevraagd</h5>
-              <ul>
-                <li>de HTML-pagina</li>
-                <li>TensorFlow.js</li>
-                <li>de MobileNet-library</li>
-                <li>de MobileNet-modelbestanden</li>
-                <li>optioneel een modelbestand via de <code>model</code>-URL</li>
-              </ul>
-            </div>
-          </div>
-          <p>De camera-uitknop stopt de actieve videotracks. De browser gebruikt de camera daarna niet meer. Op de meeste apparaten gaat het cameralampje daarna uit.</p>
-          <h4>Rekenkracht</h4>
-          <p>TensorFlow.js probeert de berekeningen via WebGL uit te voeren. Dat gebruikt op veel apparaten de GPU of andere grafische versnelling. Lukt dat niet, dan schakelt de tool over naar de CPU. De tool werkt dan hetzelfde, maar meestal langzamer. Door afrondingsverschillen kunnen de scores heel licht verschillen tussen apparaten of backends.</p>
-          <p>Bij enkele honderden voorbeelden blijft de vergelijking op de meeste moderne apparaten snel genoeg voor interactief gebruik. Het opnieuw berekenen van de kaart is zwaarder en gebeurt daarom met een korte vertraging.</p>
-          <h4>Kort samengevat</h4>
-          <ol>
-            <li>Een beeld wordt vierkant uitgesneden en verkleind naar 224 bij 224 pixels.</li>
-            <li>MobileNetV2 zet het beeld om in 1280 getallen.</li>
-            <li>vision.lab normaliseert en bewaart die getallen met een label.</li>
-            <li>Bij een nieuw beeld zoekt het de tien best passende voorbeelden.</li>
-            <li>Sterkere overeenkomsten tellen zwaarder mee.</li>
-            <li>De vijf beste overeenkomsten worden zichtbaar gemaakt.</li>
-            <li>Bij een te zwakke beste overeenkomst zegt het model "geen idee".</li>
-          </ol>
-        </div>
+        <div class="panel-bar"><h3 data-i18n="help.l2.title">niveau_2 · de techniek</h3><span class="chev">▶</span></div>
+        <div class="panel-body" data-i18n-html="help.l2.body"></div>
       </div>
       <div class="help-panel collapsed" id="helpLvl3">
-        <div class="panel-bar"><h3>niveau_3 · verdieping</h3><span class="chev">▶</span></div>
-        <div class="panel-body">
-          <h4>Waarom cosine similarity een dot product wordt</h4>
-          <p>Cosine similarity meet de hoek tussen twee vectoren: <code>cos(θ) = (a·b) / (|a|·|b|)</code>. Door elke embedding vooraf te delen door zijn eigen lengte (L2-normalisatie) geldt <code>|a| = |b| = 1</code>, en blijft er alleen <code>a·b</code> over. Eén keer normaliseren bij opslag betekent duizenden keren goedkoop vergelijken bij het voorspellen.</p>
-          <p>Na normalisatie telt vooral de richting van de embedding en niet de totale lengte. Verschillen die alleen de totale vectorlengte beïnvloeden wegen daardoor minder zwaar. Dat maakt het model niet automatisch ongevoelig voor ander licht: een verandering in licht kan ook de richting van de embedding veranderen.</p>
-          <h4>Depthwise separable convolutions</h4>
-          <p>Een gewone convolutielaag filtert ruimte en kanalen tegelijk. MobileNet splitst dat: eerst een <b>depthwise</b> convolutie (elk kanaal apart ruimtelijk gefilterd), dan een <b>pointwise</b> 1×1-convolutie (kanalen combineren). Dat scheelt grofweg een factor 8 tot 9 in rekenwerk tegen beperkt kwaliteitsverlies. Dat is de reden dat dit netwerk realtime in een browser draait. V2 voegt <b>inverted residuals</b> toe: smalle representaties die kort worden uitgevouwen naar breed, gefilterd en weer samengeknepen, met skip-verbindingen tussen de smalle stukken.</p>
-          <h4>Wat een score wel en niet is</h4>
-          <p>De KNN-percentages zijn <b>relatief</b>: ze verdelen 100% over de klassen, ongeacht hoe goed de match is. Een beeld dat op niets lijkt krijgt tóch een winnaar. Vandaar de aparte drempel op de absolute similarity van de beste match.</p>
-          <p>Ook bij andere AI-modellen kunnen confidence-scores misleidend zijn. Dat heet slechte calibratie. Dat is niet precies hetzelfde als de KNN-score in vision.lab, maar het laat hetzelfde belangrijke punt zien: een hoog percentage is niet automatisch een betrouwbare waarheid.</p>
-          <h4>PCA via power iteration</h4>
-          <p>PCA zoekt twee richtingen waarin de opgeslagen voorbeelden het meest van elkaar verschillen. Daarna projecteert de kaart alle punten op die twee richtingen. Het is alsof je een ingewikkelde puntenwolk vanuit één gekozen hoek als een platte schaduw bekijkt.</p>
-          <p>De code vindt deze richtingen stap voor stap met power iteration. Na ongeveer 25 herhalingen wijst de vector meestal in de richting met de meeste variatie. Voor de tweede richting wordt het deel dat al bij de eerste richting hoort steeds weggehaald (Gram-Schmidt).</p>
-          <p>Punten die op de kaart dicht bij elkaar liggen, hoeven in de volledige ruimte niet even dicht bij elkaar te liggen. PCA is lineair. Niet-lineaire methodes zoals t-SNE of UMAP bewaren lokale buurtstructuur soms beter, maar zijn trager en introduceren hun eigen vertekening.</p>
-          <h4>De erfenis van ImageNet</h4>
-          <p>MobileNet is getraind op ImageNet, een grote verzameling gelabelde internetfoto's. De selectie van beelden, categorieën en labels in die dataset is niet neutraal. Sommige landen, culturen, objecten en fotografische stijlen komen vaker voor dan andere. Die keuzes beïnvloeden welke visuele verschillen MobileNet gemakkelijk of juist moeilijk kan herkennen.</p>
-          <ul>
-            <li>MobileNet is vooral getraind voor herkenning van objecten in foto's. Tekst, abstracte patronen, tekeningen en schema's kunnen daardoor minder bruikbare of onverwachte embeddings opleveren.</li>
-            <li>Wat ImageNet nooit hoefde te onderscheiden, ligt in de embedding-ruimte dicht bij elkaar, hoe hard jij ook traint.</li>
-            <li>De bias van de oorspronkelijke dataset reist onzichtbaar mee in elke toepassing die erop bouwt. Zoektermen: <i>transfer learning bias</i>, <i>ImageNet biases</i>.</li>
-          </ul>
-          <div class="help-callout">
-            <p><b>De eerlijke samenvatting:</b> het grootste deel van de visuele herkenningskracht komt uit de eerdere training van MobileNet. Jouw voorbeelden bepalen vervolgens hoe vision.lab die bestaande kennis gebruikt. Ook keuzes zoals de labels, het aantal buren, de stemmethode en de drempel beïnvloeden de uitkomst. Wie bepaalde oorspronkelijk wat MobileNet moest leren herkennen, en welke keuzes reizen mee naar nieuwe toepassingen?</p>
-          </div>
-        </div>
+        <div class="panel-bar"><h3 data-i18n="help.l3.title">niveau_3 · verdieping</h3><span class="chev">▶</span></div>
+        <div class="panel-body" data-i18n-html="help.l3.body"></div>
       </div>
     </div>
-    <p class="help-foot">vision.lab · beeldverwerking lokaal · niveau 1 tot 3: klik de titelbalken</p>
+    <p class="help-foot" data-i18n="help.foot"></p>
   </div>
 </div>
 
+<script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 
 </body>
